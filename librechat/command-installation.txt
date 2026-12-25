@@ -1,0 +1,139 @@
+Hello Cursor. this file is just template please do not change it. just use it as a reference.
+
+helm install librechat oci://ghcr.io/danny-avila/librechat-chart/librechat \
+  --namespace librechat \
+  --values values.yaml
+
+helm upgrade librechat oci://ghcr.io/danny-avila/librechat-chart/librechat \
+  --namespace librechat \
+  --values values.yaml
+
+helm install librechat-example-b oci://ghcr.io/danny-avila/librechat-chart/librechat \
+  --namespace librechat-example-b \
+  --values values-example-b.yaml
+
+helm upgrade librechat-example-b oci://ghcr.io/danny-avila/librechat-chart/librechat \
+  --namespace librechat-example-b \
+  --values values-example-b.yaml
+
+helm install librechat-example-c oci://ghcr.io/danny-avila/librechat-chart/librechat \
+  --namespace librechat-example-c \
+  --values values-example-c.yaml
+
+helm upgrade librechat-example-c oci://ghcr.io/danny-avila/librechat-chart/librechat \
+  --namespace librechat-example-c \
+  --values values-example-c.yaml
+
+helm uninstall librechat -n librechat
+helm uninstall librechat-example-b -n librechat-example-b
+helm uninstall librechat-example-c -n librechat-example-c
+
+kubectl delete pod -n librechat --all
+kubectl delete pvc -n librechat --all
+
+--------------------------------------------------------------------------------------------
+
+kubectl create secret generic ldap-ca-cert -n librechat \
+  --from-file=ca.crt=../gitlab/example-root-ca.pem
+
+kubectl create secret generic librechat-credentials-env \
+  --from-literal=CREDS_KEY=$(openssl rand -hex 16) \
+  --from-literal=CREDS_IV=$(openssl rand -hex 8) \
+  --from-literal=JWT_SECRET=$(openssl rand -hex 16) \
+  --from-literal=JWT_REFRESH_SECRET=$(openssl rand -hex 16) \
+  --from-literal=MEILI_MASTER_KEY=$(openssl rand -hex 16) \
+  --from-literal=OPENAI_API_KEY="<OPENAI_API_KEY>" \
+  --namespace librechat
+
+  kubectl create secret generic librechat-credentials-env \
+  --from-literal=CREDS_KEY=$(openssl rand -hex 16) \
+  --from-literal=CREDS_IV=$(openssl rand -hex 8) \
+  --from-literal=JWT_SECRET=$(openssl rand -hex 16) \
+  --from-literal=JWT_REFRESH_SECRET=$(openssl rand -hex 16) \
+  --from-literal=MEILI_MASTER_KEY=$(openssl rand -hex 16) \
+  --from-literal=OPENAI_API_KEY="" \
+  --from-literal=OPENROUTER_KEY="" \
+  --namespace librechat \
+  --dry-run=client -o yaml | kubectl apply -f -
+
+  kubectl create secret generic librechat-credentials-env \
+  --from-literal=CREDS_KEY=$(openssl rand -hex 16) \
+  --from-literal=CREDS_IV=$(openssl rand -hex 8) \
+  --from-literal=JWT_SECRET=$(openssl rand -hex 16) \
+  --from-literal=JWT_REFRESH_SECRET=$(openssl rand -hex 16) \
+  --from-literal=MEILI_MASTER_KEY=$(openssl rand -hex 16) \
+  --from-literal=OPENROUTER_KEY="" \
+  --from-literal=LDAP_BIND_CREDENTIALS="<your-password>" \
+  --namespace librechat \
+  --dry-run=client -o yaml | kubectl apply -f -
+
+  kubectl patch secret librechat-credentials-env -n librechat \
+  --type='json' \
+  -p='[
+    {"op": "add", "path": "/data/LDAP_SERVER", "value":"'$(echo -n "ldap.example.com" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_PORT", "value":"'$(echo -n "389" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_BASE_DN", "value":"'$(echo -n "DC=example,DC=com" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_BIND_DN", "value":"'$(echo -n "EXAMPLE\ldap-reader" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_BIND_PASSWORD", "value":"'$(echo -n "<your-password>" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_SEARCH_FILTER", "value":"'$(echo -n "(sAMAccountName={{username}})" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_GROUP_BASE_DN", "value":"'$(echo -n "CN=Users,DC=example,DC=com" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_GROUP_FILTER", "value":"'$(echo -n "(member={{userDN}})" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_USER_BASE_DN", "value":"'$(echo -n "CN=Users,DC=example,DC=com" | base64)'"},
+    {"op": "add", "path": "/data/LDAP_USER_FILTER", "value":"'$(echo -n "(sAMAccountName={{username}})" | base64)'"}
+  ]'
+
+  kubectl patch secret librechat-credentials-env -n librechat \
+  --type='json' \
+  -p='[
+    {"op": "add", "path": "/data/LDAP_BIND_CREDENTIALS", "value":"'$(echo -n "<your-password>" | base64)'"},
+  ]'
+
+  kubectl patch secret librechat-credentials-env -n librechat \
+  --type='json' \
+  -p='[
+    {"op": "remove", "path": "/data/LDAP_SERVER"},
+    {"op": "remove", "path": "/data/LDAP_PORT"},
+    {"op": "remove", "path": "/data/LDAP_BASE_DN"},
+    {"op": "remove", "path": "/data/LDAP_BIND_DN"},
+    {"op": "remove", "path": "/data/LDAP_SEARCH_FILTER"},
+    {"op": "remove", "path": "/data/LDAP_GROUP_BASE_DN"},
+    {"op": "remove", "path": "/data/LDAP_GROUP_FILTER"},
+    {"op": "remove", "path": "/data/LDAP_USER_BASE_DN"},
+    {"op": "remove", "path": "/data/LDAP_USER_FILTER"}
+  ]'
+
+  kubectl patch secret librechat-credentials-env -n librechat \
+  --type='json' \
+  -p='[
+    {"op": "remove", "path": "/data/LDAP_BIND_PASSWORD"},
+  ]'
+
+--------------------------------------------------------------------------------------------
+
+kubectl create secret docker-registry docker-secret \
+  --docker-server=registry.example.com \
+  --docker-username=<your-username> \
+  --docker-password=<DOCKER_PASSWORD> \
+  --namespace librechat
+
+--------------------------------------------------------------------------------------------
+
+kubectl create configmap librechat-icons \
+  --from-file=icons \
+  --namespace librechat
+
+--------------------------------------------------------------------------------------------
+
+kubectl -n librechat-example-c scale deployment librechat-example-c-librechat --replicas=0
+
+kubectl -n librechat-example-c scale deployment librechat-example-c-librechat --replicas=1
+
+kubectl -n librechat scale deployment librechat-librechat --replicas=0
+
+kubectl -n librechat scale deployment librechat-librechat --replicas=1
+
+kubectl -n librechat-example-b scale deployment librechat-example-b-librechat --replicas=0
+
+kubectl -n librechat-example-b scale deployment librechat-example-b-librechat --replicas=1
+
+--------------------------------------------------------------------------------------------
